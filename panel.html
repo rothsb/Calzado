@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Mi Panel - Tienda</title>
+  <style>
+    :root {
+      --bg-page: #f5f4ef;
+      --bg-card: #FFFFFF;
+      --acento: #5c6b4a;
+      --text: #1a1d18;
+      --muted: #6b6f63;
+      --border: #e5e4dc;
+      --shadow: 0 12px 32px rgba(43,32,20,0.08);
+      --bad: #e74c3c;
+      --ok: #1fa855;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 20px; background-color: var(--bg-page); color: var(--text); font-family: 'Inter', system-ui, sans-serif; min-height: 100vh; }
+    .panel-container { width: 100%; max-width: 520px; margin: 0 auto; }
+    .card { background: var(--bg-card); border-radius: 24px; padding: 30px 26px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+
+    .header { display: flex; align-items: center; gap: 14px; padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
+    .avatar { width: 64px; height: 64px; flex: none; border-radius: 50%; background: var(--acento); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; color: #fff; overflow: hidden; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .header-info { min-width: 0; }
+    .header-info h1 { margin: 0 0 4px; font-size: 20px; overflow-wrap: anywhere; }
+    .header-info p { margin: 0; font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+
+    .section { margin-bottom: 22px; }
+    .section h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 10px; font-weight: 700; }
+    .data-row { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .data-row:last-child { border-bottom: none; }
+    .data-row .label { color: var(--muted); flex: none; }
+    .data-row .value { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+
+    .acciones { display: flex; flex-direction: column; gap: 10px; margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--border); }
+    .btn { width: 100%; border: none; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; transition: filter 0.2s; text-align: center; text-decoration: none; display: block; }
+    .btn:disabled { opacity: .6; cursor: not-allowed; }
+    .btn-primary { background: var(--acento); color: #fff; }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.1); }
+    .btn-secondary { background: #f5f4ef; color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover:not(:disabled) { background: #e5e4dc; }
+    .btn-danger { background: transparent; color: var(--bad); border: 1px solid #f3d1cc; font-size: 13px; padding: 11px; }
+    .btn-danger:hover { background: #fdf4f2; }
+
+    /* Formulario */
+    .form-titulo { margin: 0 0 18px; font-size: 18px; }
+    .campo { margin-bottom: 16px; }
+    .campo label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .campo input[type=text], .campo input[type=tel], .campo textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; font-size: 15px; font-family: inherit; background: #fafafa; }
+    .campo textarea { resize: vertical; min-height: 84px; }
+    .campo input:focus, .campo textarea:focus { outline: none; border-color: var(--acento); background: #fff; }
+    .ayuda { font-size: 12px; color: var(--muted); margin-top: 5px; }
+    .contador { text-align: right; }
+
+    .logo-fila { display: flex; align-items: center; gap: 14px; }
+    .logo-prev { width: 72px; height: 72px; flex: none; border-radius: 50%; background: var(--acento); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; overflow: hidden; }
+    .logo-prev img { width: 100%; height: 100%; object-fit: cover; }
+    .logo-botones { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+    .btn-mini { position: relative; overflow: hidden; border: 1px solid var(--border); background: #f5f4ef; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; color: var(--text); }
+    .btn-mini input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 100px; }
+    .btn-mini.quitar { color: var(--bad); border-color: #f3d1cc; background: transparent; }
+
+    .msg { font-size: 13px; font-weight: 600; margin: 4px 0 14px; display: none; }
+    .msg.error { color: var(--bad); display: block; }
+    .msg.exito { color: var(--ok); display: block; }
+
+    .loading, .error { text-align: center; padding: 60px 20px; font-size: 14px; color: var(--muted); }
+    .error { color: var(--bad); font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <div class="panel-container">
+    <div class="card" id="card">
+      <div class="loading">Cargando tu tienda…</div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script>
+    const SUPABASE_URL = 'https://yhighuruvnzuiotsomya.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InloaWdodXJ1dm56dWlvdHNvbXlhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM1ODQ3NDMsImV4cCI6MjEwOTE2MDc0M30.8TJK8vYkW5d4tu_H8FI9tTcpWR_LK2fSekQ7hROCGvA';
+    const RUTA_LOGIN = 'login.html';
+    const BUCKET = 'fotos_locales';
+    const MAX_NOMBRE = 40;
+    const MAX_DESCRIPCION = 160;
+    const TAM_LOGO = 400;          // px (cuadrado, recortado al centro)
+    const CALIDAD_WEBP = 0.85;
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const card = document.getElementById('card');
+    let tiendaActual = null;
+
+    const escapar = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+
+    function mostrarError(msg) { card.innerHTML = `<div class="error">${escapar(msg)}</div>`; }
+
+    async function cerrarSesion() {
+      try { await sb.auth.signOut(); } catch (e) {}
+      window.location.href = RUTA_LOGIN;
+    }
+
+    // ---------- Storage ----------
+    function extraerRutaDeURL(url) {
+      if (!url) return null;
+      const marcador = `/${BUCKET}/`;
+      const i = url.indexOf(marcador);
+      if (i === -1) return null;
+      return decodeURIComponent(url.substring(i + marcador.length).split('?')[0]);
+    }
+    async function borrarDelStorage(url) {
+      const ruta = extraerRutaDeURL(url);
+      if (!ruta) return;
+      try { await sb.storage.from(BUCKET).remove([ruta]); } catch (e) { console.warn('No se pudo borrar:', e); }
+    }
+
+    // Recorta al centro (cuadrado), reduce y convierte a WebP
+    function comprimirLogoAWebP(file) {
+      return new Promise((resolve, reject) => {
+        const objUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(objUrl);
+          const lado = Math.min(img.width, img.height);
+          const sx = (img.width - lado) / 2, sy = (img.height - lado) / 2;
+          const salida = Math.min(TAM_LOGO, lado);
+          const canvas = document.createElement('canvas');
+          canvas.width = salida; canvas.height = salida;
+          canvas.getContext('2d').drawImage(img, sx, sy, lado, lado, 0, 0, salida, salida);
+          canvas.toBlob(b => b ? resolve(b) : reject(new Error('No se pudo convertir la imagen')), 'image/webp', CALIDAD_WEBP);
+        };
+        img.onerror = () => { URL.revokeObjectURL(objUrl); reject(new Error('No se pudo leer la imagen')); };
+        img.src = objUrl;
+      });
+    }
+    async function subirLogo(file) {
+      const blob = await comprimirLogoAWebP(file);
+      const ruta = `${tiendaActual.id}/logo_${Date.now()}.webp`;
+      const { error } = await sb.storage.from(BUCKET).upload(ruta, blob, { contentType: 'image/webp', upsert: false });
+      if (error) throw error;
+      return sb.storage.from(BUCKET).getPublicUrl(ruta).data.publicUrl;
+    }
+
+    // ---------- Utilidades ----------
+    // Deja solo dígitos; si son 10 (número mexicano) antepone 52
+    function normalizarWhatsApp(valor) {
+      let d = String(valor || '').replace(/\D/g, '');
+      if (d.length === 10) d = '52' + d;
+      return d;
+    }
+    const avatarHTML = (t, logo) => logo
+      ? `<img src="${escapar(logo)}" alt="Logo de ${escapar(t.nombre)}">`
+      : escapar((t.nombre || '?').charAt(0).toUpperCase());
+
+    function crearFila(label, valor) {
+      const row = document.createElement('div');
+      row.className = 'data-row';
+      row.innerHTML = `<span class="label">${escapar(label)}</span><span class="value">${escapar(valor)}</span>`;
+      return row;
+    }
+
+    // ---------- Vista principal ----------
+    function pintarPanel(tienda) {
+      tiendaActual = tienda;
+      card.innerHTML = '';
+      const datos = tienda.datos || {};
+      const numProductos = Array.isArray(datos.productos) ? datos.productos.length : 0;
+
+      const header = document.createElement('div');
+      header.className = 'header';
+      header.innerHTML = `
+        <div class="avatar">${avatarHTML(tienda, datos.logo)}</div>
+        <div class="header-info">
+          <p>Mi Tienda</p>
+          <h1>${escapar(tienda.nombre || 'Sin nombre')}</h1>
+        </div>`;
+      card.appendChild(header);
+
+      const secInfo = document.createElement('div');
+      secInfo.className = 'section';
+      secInfo.innerHTML = `<h2>Información</h2>`;
+      secInfo.appendChild(crearFila('Descripción', datos.descripcion || 'Sin descripción'));
+      secInfo.appendChild(crearFila('WhatsApp', tienda.whatsapp || 'Sin número'));
+      secInfo.appendChild(crearFila('Productos en catálogo', numProductos));
+      card.appendChild(secInfo);
+
+      const acciones = document.createElement('div');
+      acciones.className = 'acciones';
+
+      const btnDatos = document.createElement('button');
+      btnDatos.className = 'btn btn-secondary';
+      btnDatos.textContent = '⚙️ Editar datos de la tienda';
+      btnDatos.onclick = () => pintarFormulario(tienda);
+      acciones.appendChild(btnDatos);
+
+      const btnEditar = document.createElement('a');
+      btnEditar.className = 'btn btn-primary';
+      btnEditar.textContent = '✏️ Editar mi catálogo';
+      btnEditar.href = `tienda.html?id=${encodeURIComponent(tienda.id)}&edit=1`;
+      acciones.appendChild(btnEditar);
+
+      const btnVer = document.createElement('a');
+      btnVer.className = 'btn btn-secondary';
+      btnVer.href = `tienda.html?id=${encodeURIComponent(tienda.id)}`;
+      btnVer.target = '_blank';
+      btnVer.rel = 'noopener';
+      btnVer.textContent = '👁 Ver mi tienda pública';
+      acciones.appendChild(btnVer);
+
+      const btnSalir = document.createElement('button');
+      btnSalir.className = 'btn btn-danger';
+      btnSalir.textContent = 'Cerrar sesión';
+      btnSalir.onclick = cerrarSesion;
+      acciones.appendChild(btnSalir);
+
+      card.appendChild(acciones);
+    }
+
+    // ---------- Formulario de edición ----------
+    function pintarFormulario(tienda) {
+      const datos = tienda.datos || {};
+      let archivoLogo = null;       // logo nuevo elegido
+      let quitarLogo = false;       // el dueño pidió quitar el logo actual
+      let urlPreviaLocal = null;
+      let guardando = false;
+
+      card.innerHTML = `
+        <h2 class="form-titulo">Datos de la tienda</h2>
+
+        <div class="campo">
+          <label>Logo de la tienda</label>
+          <div class="logo-fila">
+            <div class="logo-prev" id="logoPrev">${avatarHTML(tienda, datos.logo)}</div>
+            <div class="logo-botones">
+              <label class="btn-mini">📷 Elegir imagen<input type="file" id="logoInput" accept="image/*"></label>
+              <button type="button" class="btn-mini quitar" id="logoQuitar" ${datos.logo ? '' : 'hidden'}>Quitar logo</button>
+            </div>
+          </div>
+          <p class="ayuda">Se recorta en cuadrado y se comprime automáticamente.</p>
+        </div>
+
+        <div class="campo">
+          <label for="fNombre">Nombre de la tienda</label>
+          <input type="text" id="fNombre" maxlength="${MAX_NOMBRE}" value="${escapar(tienda.nombre || '')}">
+        </div>
+
+        <div class="campo">
+          <label for="fDescripcion">Descripción</label>
+          <textarea id="fDescripcion" maxlength="${MAX_DESCRIPCION}">${escapar(datos.descripcion || '')}</textarea>
+          <p class="ayuda contador" id="contador"></p>
+        </div>
+
+        <div class="campo">
+          <label for="fWhatsapp">WhatsApp para pedidos</label>
+          <input type="tel" id="fWhatsapp" inputmode="numeric" placeholder="Ej. 272 123 4567" value="${escapar(tienda.whatsapp || '')}">
+          <p class="ayuda">Con 10 dígitos le agregamos la lada de México (52) automáticamente.</p>
+        </div>
+
+        <div class="msg" id="msg" role="alert"></div>
+
+        <div class="acciones" style="margin-top:8px;padding-top:18px;">
+          <button class="btn btn-primary" id="btnGuardarDatos">Guardar cambios</button>
+          <button class="btn btn-secondary" id="btnCancelar">Cancelar</button>
+        </div>`;
+
+      const $ = id => document.getElementById(id);
+      const msg = (texto, tipo) => { $('msg').textContent = texto || ''; $('msg').className = 'msg' + (texto ? ' ' + tipo : ''); };
+      const actualizarContador = () => { $('contador').textContent = `${$('fDescripcion').value.length} / ${MAX_DESCRIPCION}`; };
+      actualizarContador();
+      $('fDescripcion').addEventListener('input', actualizarContador);
+
+      function limpiarPrevia() { if (urlPreviaLocal) { URL.revokeObjectURL(urlPreviaLocal); urlPreviaLocal = null; } }
+
+      $('logoInput').addEventListener('change', e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        archivoLogo = f; quitarLogo = false;
+        limpiarPrevia();
+        urlPreviaLocal = URL.createObjectURL(f);
+        $('logoPrev').innerHTML = `<img src="${urlPreviaLocal}" alt="Vista previa del logo">`;
+        $('logoQuitar').hidden = false;
+      });
+
+      $('logoQuitar').addEventListener('click', () => {
+        archivoLogo = null; quitarLogo = true;
+        $('logoInput').value = '';
+        limpiarPrevia();
+        $('logoPrev').textContent = (($('fNombre').value || tienda.nombre || '?').trim().charAt(0) || '?').toUpperCase();
+        $('logoQuitar').hidden = true;
+      });
+
+      $('btnCancelar').addEventListener('click', () => { if (!guardando) { limpiarPrevia(); pintarPanel(tienda); } });
+
+      $('btnGuardarDatos').addEventListener('click', async () => {
+        if (guardando) return;
+        msg('');
+
+        const nombre = $('fNombre').value.trim().replace(/\s+/g, ' ');
+        const descripcion = $('fDescripcion').value.trim();
+        const whatsapp = normalizarWhatsApp($('fWhatsapp').value);
+
+        if (!nombre) { msg('Escribe el nombre de tu tienda.', 'error'); return; }
+        if (whatsapp && (whatsapp.length < 11 || whatsapp.length > 15)) {
+          msg('Revisa el número de WhatsApp: debe tener 10 dígitos (o incluir la lada del país).', 'error'); return;
+        }
+
+        guardando = true;
+        const btn = $('btnGuardarDatos');
+        btn.disabled = true; btn.textContent = 'Guardando…';
+
+        let logoNuevoUrl = null;
+        try {
+          // 1) Subir el logo nuevo (si hay)
+          if (archivoLogo) logoNuevoUrl = await subirLogo(archivoLogo);
+
+          // 2) Leer datos frescos para NO pisar los productos
+          const { data: fila, error: errLeer } = await sb.from('tiendas').select('datos').eq('id', tienda.id).single();
+          if (errLeer) throw errLeer;
+          const datosNuevos = { ...(fila.datos || {}), descripcion };
+          const logoAnterior = datosNuevos.logo || null;
+          if (logoNuevoUrl) datosNuevos.logo = logoNuevoUrl;
+          else if (quitarLogo) delete datosNuevos.logo;
+
+          // 3) Guardar y confirmar que realmente se actualizó una fila (RLS)
+          const { data: filas, error } = await sb.from('tiendas')
+            .update({ nombre, whatsapp, datos: datosNuevos })
+            .eq('id', tienda.id)
+            .select('id, nombre, whatsapp, datos');
+          if (error) throw error;
+          if (!filas || filas.length === 0) throw new Error('Sin permiso para guardar (0 filas actualizadas)');
+
+          // 4) Guardado confirmado → ahora sí borramos el logo viejo
+          if ((logoNuevoUrl || quitarLogo) && logoAnterior && logoAnterior !== datosNuevos.logo) {
+            await borrarDelStorage(logoAnterior);
+          }
+
+          limpiarPrevia();
+          pintarPanel(filas[0]);
+        } catch (err) {
+          console.error(err);
+          // Si el logo se subió pero no se pudo guardar, no dejamos huérfano
+          if (logoNuevoUrl) await borrarDelStorage(logoNuevoUrl);
+          guardando = false;
+          btn.disabled = false; btn.textContent = 'Guardar cambios';
+          msg('No se pudieron guardar los cambios. Intenta de nuevo.', 'error');
+        }
+      });
+    }
+
+    // ---------- Arranque ----------
+    async function init() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) { window.location.href = RUTA_LOGIN; return; }
+
+      const { data, error } = await sb
+        .from('tiendas')
+        .select('id, nombre, whatsapp, datos')
+        .eq('propietario_id', session.user.id)
+        .limit(1);
+
+      if (error) {
+        console.error('Error de Supabase:', error);
+        mostrarError('No se pudo cargar tu tienda. Intenta de nuevo.');
+        return;
+      }
+      if (!data || data.length === 0) { mostrarError('Tu cuenta no está vinculada a ninguna tienda aún. Contacta al admin.'); return; }
+
+      pintarPanel(data[0]);
+    }
+
+    init();
+  </script>
+</body>
+</html>
